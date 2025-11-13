@@ -5,7 +5,8 @@
 #include <libusb.h>
 #include <linux/input-event-codes.h>
 #include <linux/input.h>
-#include <linux/uinput.h>
+// #include <linux/uinput.h>
+#include <inputtino/input.h>
 
 #include <stddef.h>
 #include <stdint.h>
@@ -18,6 +19,7 @@
 #include <unistd.h>
 
 const unsigned char INITCMD_03 [] = {0x03, 0x91, 0x00, 0x0D, 0x00, 0x08, 0x00, 0x00, 0x01, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+const unsigned char SETINPUTREPORT05 [] = {0x03, 0x91, 0x00, 0x0A, 0x00, 0x04, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,};
 const unsigned char UNKNOWNCMD_07 [] = {0x07, 0x91, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00};
 const unsigned char UNKNOWNCMD_16 [] = {0x16, 0x91, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00};
 const unsigned char REQUEST_MAC_1501 [] = {0x15, 0x91, 0x00, 0x01, 0x00, 0x0E, 0x00, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}; 
@@ -25,12 +27,14 @@ const unsigned char LTKREQUEST_1502 [] = {0x15, 0x91, 0x00, 0x02, 0x00, 0x11, 0x
 const unsigned char UNKNOWNCMD_1503 [] = {0x15, 0x91, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00};
 const unsigned char UNKNOWNCMD_09 [] = {0x09, 0x91, 0x00, 0x07, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 const unsigned char IMUCOMMAND_0C02 [] = {0x0C, 0x91, 0x00, 0x02, 0x00, 0x04, 0x00, 0x00, 0x27, 0x00, 0x00, 0x00};
-const unsigned char OUTUNKNOWNCMD_11 [] = {0x11, 0x91, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00};
+const unsigned char OUTUNKNOWNCMD_1103 [] = {0x11, 0x91, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00};
+const unsigned char OUTUNKNOWNCMD_1101 [] = {0x11, 0x91, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00};
 const unsigned char UNKNOWNCMD_0A [] = {0x0A, 0x91, 0x00, 0x08, 0x00, 0x14, 0x00, 0x00, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x35, 0x00, 0x46, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 const unsigned char IMUCOMMAND_0C04 [] = {0x0C, 0x91, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, 0x27, 0x00, 0x00, 0x00};
 const unsigned char ENABLE_HAPTICS_03 [] = {0x03, 0x91, 0x00, 0x0A, 0x00, 0x04, 0x00, 0x00, 0x09, 0x00, 0x00, 0x00};
 const unsigned char OUTUNKNOWNCMD_10 [] = {0x10, 0x91, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00};
 const unsigned char OUTUNKNOWNCMD_01 [] = {0x01, 0x91, 0x00, 0x0C, 0x00, 0x00, 0x00, 0x00};
+const unsigned char ENABLE_RUMBLE_01 [] = {0x01, 0x91, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00};
 const unsigned char OUTUNKNOWNCMD_03 [] = {0x03, 0x91, 0x00, 0x01, 0x00, 0x00, 0x00};
 const unsigned char OUTUNKNOWNCMD_0A [] = {0x0A, 0x91, 0x00, 0x02, 0x00, 0x04, 0x00, 0x00, 0x03, 0x00, 0x00};
 const unsigned char SET_PLAYER_LED_09 [] = {0x09, 0x91, 0x00, 0x07, 0x00, 0x08, 0x00, 0x00, 0x01 /* led bitfield */, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; 
@@ -47,41 +51,66 @@ struct ButtonMapping {
     unsigned char mask;
     int code;
     int payloadByte;
-    int lastState;
 };
-
 
 struct ButtonMapping buttons[] = {
-    {BUTTON_A, BTN_EAST, 3, 0},
-    {BUTTON_B, BTN_SOUTH, 3, 0},
-    {BUTTON_X, BTN_NORTH, 3, 0},
-    {BUTTON_Y, BTN_WEST, 3, 0},
-    {BUTTON_L, BTN_TL, 4, 0},
-    {BUTTON_R, BTN_TR, 3, 0},
-    {BUTTON_ZL, BTN_TL2, 4, 0},
-    {BUTTON_ZR, BTN_TR2, 3, 0},
-    {BUTTON_STICK_L, BTN_THUMBL, 4, 0},
-    {BUTTON_STICK_R, BTN_THUMBR, 3, 0},
-    {BUTTON_PLUS, BTN_START, 3, 0},
-    {BUTTON_MINUS, BTN_SELECT, 4, 0},
-    {BUTTON_CAPTURE, BTN_Z, 5, 0},
-    {BUTTON_HOME, BTN_MODE, 5, 0}
+    {BUTTON_A, B, 5},
+    {BUTTON_B, A, 5},
+    {BUTTON_X, Y, 5},
+    {BUTTON_Y, X, 5},
+    {BUTTON_L, LEFT_BUTTON, 7},
+    {BUTTON_R, RIGHT_BUTTON, 5},
+    // {BUTTON_ZL, BTN_TL2, 7},
+    // {BUTTON_ZR, BTN_TR2, 5},
+    {BUTTON_STICK_L, LEFT_STICK, 6},
+    {BUTTON_STICK_R, RIGHT_STICK, 6},
+    {BUTTON_PLUS, START, 6},
+    {BUTTON_MINUS, BACK, 6},
+    // {BUTTON_CAPTURE, BTN_Z, 6},
+    {BUTTON_HOME, HOME, 6},
+    {BUTTON_CAPTURE, TOUCHPAD_FLAG, 6},
+    {BUTTON_CHAT, MISC_FLAG, 6},
+    // {BUTTON_GL, PADDLE1_FLAG, 8},
+    // {BUTTON_GR, PADDLE2_FLAG, 8},
+    {BUTTON_DPAD_DOWN, DPAD_DOWN, 7},
+    {BUTTON_DPAD_UP, DPAD_UP, 7},
+    {BUTTON_DPAD_LEFT, DPAD_LEFT, 7},
+    {BUTTON_DPAD_RIGHT, DPAD_RIGHT, 7}
 };
 
-struct DpadMapping {
+struct DigitalTriggers {
     unsigned char mask;
     int payloadByte;
-    int lastState;
 };
 
-enum {DPAD_DOWN = 0, DPAD_UP, DPAD_LEFT, DPAD_RIGHT};
-
-struct DpadMapping dpad[] = {
-    {BUTTON_DPAD_DOWN, 4, 0},
-    {BUTTON_DPAD_UP, 4, 0},
-    {BUTTON_DPAD_LEFT, 4, 0},
-    {BUTTON_DPAD_RIGHT, 4, 0},
+struct DigitalTriggers dTriggers[] = {
+    {BUTTON_ZL, 7},
+    {BUTTON_ZR, 5}
 };
+
+struct PaddleMapping {
+    unsigned char mask;
+    int payloadByte;
+};
+
+struct PaddleMapping paddles[] = {
+    {BUTTON_GL, 8},
+    {BUTTON_GR, 8}
+};
+
+// struct DpadMapping {
+//     unsigned char mask;
+//     int payloadByte;
+// };
+
+// enum {DPAD_DOWN_INDEX = 0, DPAD_UP_INDEX, DPAD_LEFT_INDEX, DPAD_RIGHT_INDEX};
+
+// struct DpadMapping dpad[] = {
+//     {BUTTON_DPAD_DOWN, 7, 0},
+//     {BUTTON_DPAD_UP, 7, 0},
+//     {BUTTON_DPAD_LEFT, 7, 0},
+//     {BUTTON_DPAD_RIGHT, 7, 0},
+// };
 
 struct AnalogueTriggers {
     int payloadByte;
@@ -90,7 +119,7 @@ struct AnalogueTriggers {
 };
 
 enum {LEFT_TRIGGER = 0, RIGHT_TRIGGER};
-struct AnalogueTriggers triggers [] = {
+struct AnalogueTriggers aTriggers [] = {
     {LEFT_ANALOGUE_BYTE, ABS_Z, 0},
     {RIGHT_ANALOGUE_BYTE, ABS_RZ, 0}
 };
@@ -98,38 +127,61 @@ struct AnalogueTriggers triggers [] = {
 struct AnalogueStick {
     int payloadStart;
     int length;
-    int codeX;
-    int codeY;
-    uint16_t lastStateX;
-    uint16_t lastStateY;
+    int code;
 };
-enum {LEFT_STICK = 0, RIGHT_STICK};
+// enum {LEFT_STICK = 0, RIGHT_STICK};
 struct AnalogueStick sticks [] = {
-    {LEFT_STICK_BYTE, 3, ABS_X, ABS_Y, 0, 0},
-    {RIGHT_STICK_BYTE, 3, ABS_RX, ABS_RY, 0, 0}
+    {LEFT_STICK_BYTE, 3, LS},
+    {RIGHT_STICK_BYTE, 3, RS}
+};
+
+struct Imu3Axis {
+    int payloadByte;
+    int length;
+};
+struct Imu3Axis accelState[] = {
+    {ACCEL_X_BYTE, 2},
+    {ACCEL_Y_BYTE, 2},
+    {ACCEL_Z_BYTE, 2},
+};
+struct Imu3Axis gyroState[] = {
+    {GYRO_X_BYTE, 2},
+    {GYRO_Y_BYTE, 2},
+    {GYRO_Z_BYTE, 2}
 };
 
 #define NUM_STICKS 2
 #define NUM_TRIGGERS 2
+#define NUM_PADDLES 2
+#define NUM_ACCEL_AXES 3
+#define NUM_GYRO_AXES 3
 
 #define NUM_MAPPINGS (sizeof(buttons) / sizeof(buttons[0]))
 #define NUM_DPAD 4
 
 int emmitableButtons[] = {
-    BTN_NORTH,
-    BTN_SOUTH,
-    BTN_EAST,
-    BTN_WEST,
-    BTN_TL,
-    BTN_TR,
-    BTN_TL2,
-    BTN_TR2,
-    BTN_THUMBL,
-    BTN_THUMBR,
-    BTN_START,
-    BTN_SELECT,
-    BTN_Z,
-    BTN_MODE
+    Y,
+    B,
+    A,
+    X,
+    LEFT_BUTTON,
+    RIGHT_BUTTON,
+    // BTN_TL2,
+    // BTN_TR2,
+    LEFT_STICK,
+    RIGHT_STICK,
+    START,
+    BACK,
+    // BTN_Z,
+    HOME,
+    TOUCHPAD_FLAG,
+    MISC_FLAG,
+    PADDLE1_FLAG,
+    PADDLE2_FLAG,
+    DPAD_DOWN,
+    DPAD_UP,
+    DPAD_LEFT,
+    DPAD_RIGHT
 };
 
 
@@ -137,23 +189,26 @@ Command commands [] = {
     {INITCMD_03, sizeof(INITCMD_03)},
     {UNKNOWNCMD_07, sizeof(UNKNOWNCMD_07)},
     {UNKNOWNCMD_16, sizeof(UNKNOWNCMD_16)},
-    {REQUEST_MAC_1501, sizeof(REQUEST_MAC_1501)},
-    {LTKREQUEST_1502, sizeof(LTKREQUEST_1502)},
-    {UNKNOWNCMD_1503, sizeof(UNKNOWNCMD_1503)},
-    {UNKNOWNCMD_09, sizeof(UNKNOWNCMD_09)},
+    // {REQUEST_MAC_1501, sizeof(REQUEST_MAC_1501)},
+    // {LTKREQUEST_1502, sizeof(LTKREQUEST_1502)},
+    // {UNKNOWNCMD_1503, sizeof(UNKNOWNCMD_1503)},
+    // {UNKNOWNCMD_09, sizeof(UNKNOWNCMD_09)},
     //{IMUCOMMAND_0C02, sizeof(IMUCOMMAND_0C02)},
-    {OUTUNKNOWNCMD_11, sizeof(OUTUNKNOWNCMD_11)},
+    {OUTUNKNOWNCMD_1103, sizeof(OUTUNKNOWNCMD_1103)},
+    {OUTUNKNOWNCMD_1101, sizeof(OUTUNKNOWNCMD_1101)},
     {UNKNOWNCMD_0A, sizeof(UNKNOWNCMD_0A)},
     //{IMUCOMMAND_0C04, sizeof(IMUCOMMAND_0C04)},
-    {ENABLE_HAPTICS_03, sizeof(ENABLE_HAPTICS_03)},
+    // {ENABLE_HAPTICS_03, sizeof(ENABLE_HAPTICS_03)},
     {OUTUNKNOWNCMD_10, sizeof(OUTUNKNOWNCMD_10)},
     {OUTUNKNOWNCMD_01, sizeof(OUTUNKNOWNCMD_01)},
-    {OUTUNKNOWNCMD_03, sizeof(OUTUNKNOWNCMD_03)},
-    {OUTUNKNOWNCMD_0A, sizeof(OUTUNKNOWNCMD_0A)},
+    {ENABLE_RUMBLE_01, sizeof(ENABLE_RUMBLE_01)},
+    // {OUTUNKNOWNCMD_03, sizeof(OUTUNKNOWNCMD_03)},
+    // {OUTUNKNOWNCMD_0A, sizeof(OUTUNKNOWNCMD_0A)},
+    {SETINPUTREPORT05, sizeof(SETINPUTREPORT05)},
     {SET_PLAYER_LED_09, sizeof(SET_PLAYER_LED_09)},
     {SET_FEATURE_FLAGS, sizeof(SET_FEATURE_FLAGS)},
     {CHANGE_FEATURE_FLAGS, sizeof(CHANGE_FEATURE_FLAGS)},
-    {VIBRO, sizeof(VIBRO)}
+    // {VIBRO, sizeof(VIBRO)}
 };
 
 #define NUM_COMMANDS (sizeof(commands) / sizeof(commands[0]))
@@ -320,36 +375,62 @@ bool is_switch2(struct libusb_device_descriptor *desc) {
     return false; 
 }
 
-int emit_event(int fd, int type, int code, int value) {
-    struct input_event ev;
-    memset(&ev, 0, sizeof(ev));
-    gettimeofday(&ev.time, NULL);
-    ev.type = type;
-    ev.code = code;
-    ev.value = value;
-    return write(fd, &ev, sizeof(ev));
-}
+// int emit_event(int fd, int type, int code, int value) {
+//     struct input_event ev;
+//     memset(&ev, 0, sizeof(ev));
+//     gettimeofday(&ev.time, NULL);
+//     ev.type = type;
+//     ev.code = code;
+//     ev.value = value;
+//     return write(fd, &ev, sizeof(ev));
+// }
 
-int emit_sync(int fd) {
-    return emit_event(fd, EV_SYN, SYN_REPORT, 0);
-}
+// int emit_sync(int fd) {
+//     return emit_event(fd, EV_SYN, SYN_REPORT, 0);
+// }
 
-void apply_stick_calibration(int32_t *xval, int32_t *yval, uint16_t *calvals) {
+void apply_stick_calibration(int16_t *xval, int16_t *yval, uint16_t *calvals) {
     int32_t x = *xval - calvals[0];
-    if (x < 0)
+    if (x < 0) {
         x = (x * 32767) / calvals[4];
-    else
+        if (x < -32768) {
+            *xval = -32768;
+        } else {
+            *xval = x;
+        }
+    }
+    else {
         x = (x * 32767) / calvals[2];
+        if (x > 32767) {
+            *xval = 32767;
+        } else {
+            *xval = x;
+        }
+    }
 
     int32_t y = *yval - calvals[1];
-    if (y < 0)
+    if (y < 0){
         y = (y * 32767) / calvals[5];
-    else
+        if (y < -32768) {
+            *yval = -32768;
+        } else {
+            *yval = y;
+        }
+    }
+    else {
         y = (y * 32767) / calvals[3];
-
-    *xval = x;
-    *yval = y;
+        if (y > 32767) {
+            *yval = 32767;
+        } else {
+            *yval = y;
+        }
+    }
 }
+
+void handle_error(const char *message, void *_data) {
+    printf("From Inputtino Error Handler: %s\n", message);
+}
+
 int handle_controller_inputs() {
     int res = hid_init();
     if (res != 0) {
@@ -363,129 +444,58 @@ int handle_controller_inputs() {
         wprintf(L"HID init error: %ls\n", hid_error(NULL));
         return 1;
     }
-    printf("");
-    
+
     unsigned char data[64];
-    
-    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
-    ioctl(fd, UI_SET_EVBIT, EV_KEY);
-    ioctl(fd, UI_SET_EVBIT, EV_ABS);
-    // DPad
-    ioctl(fd, UI_SET_ABSBIT, ABS_HAT0X);
-    ioctl(fd, UI_SET_ABSBIT, ABS_HAT0Y);
 
-    ioctl(fd, UI_SET_ABSBIT, ABS_X);
-    ioctl(fd, UI_SET_ABSBIT, ABS_Y);
-    ioctl(fd, UI_SET_ABSBIT, ABS_RX);
-    ioctl(fd, UI_SET_ABSBIT, ABS_RY);
-    
-    if (controllerType == SW2GCN_PID) {
-        printf("Setting up triggers for gc controller\n");
-        ioctl(fd, UI_SET_ABSBIT, ABS_Z);
-        ioctl(fd, UI_SET_ABSBIT, ABS_RZ);
-    }
 
-    for (size_t i = 0; i < sizeof(emmitableButtons) / sizeof(emmitableButtons[0]); i++) {
-        ioctl(fd, UI_SET_KEYBIT, emmitableButtons[i]);
-    }
+    InputtinoErrorHandler error_handler = {.eh = handle_error, .user_data = NULL};
+    InputtinoDeviceDefinition def = {.name = "Switch 2 Procon Virtual Controller", .vendor_id = 0x054c, .product_id = 0x0ce6, .version = 0x8111, "00:11:22:33:44:55", "00:11:22:33:44:55"};
+    // vid 0x054c for Sony
+    // pid 0x0ce6 for ds
+    // pid 0x0df2 for dsedge
+    InputtinoPS5Joypad *vdualsense = inputtino_joypad_ps5_create(&def, &error_handler);
 
-    struct uinput_user_dev uidev;
-
-    memset(&uidev, 0, sizeof(uidev));
-    snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "Translation gamepad");
-    uidev.id.bustype = BUS_USB;
-    uidev.id.vendor = 0x1234;
-    uidev.id.product = 0x5678;
-    uidev.id.version = 1;
-
-    uidev.absmin[ABS_HAT0X] = -1;
-    uidev.absmax[ABS_HAT0X] = 1;
-    uidev.absmin[ABS_HAT0Y] = -1;
-    uidev.absmax[ABS_HAT0Y] = 1;
-
-    uidev.absmin[ABS_X] = -32768;
-    uidev.absmax[ABS_X] = 32767;
-    uidev.absmin[ABS_Y] = -32768;
-    uidev.absmax[ABS_Y] = 32767;
-    
-    uidev.absmin[ABS_RX] = -32768;
-    uidev.absmax[ABS_RX] = 32767;
-    uidev.absmin[ABS_RY] = -32768;
-    uidev.absmax[ABS_RY] = 32767;
-
-    if (controllerType == SW2GCN_PID) {
-        uidev.absmin[ABS_Z] = 0;
-        uidev.absmax[ABS_Z] = 255;
-        uidev.absmin[ABS_RZ] = 0;
-        uidev.absmax[ABS_RZ] = 255;
-    }
-
-    write(fd, &uidev, sizeof(uidev));
-    
-    if(ioctl(fd, UI_DEV_CREATE) < 0) {
-        printf("Failed to create device");
-        close(fd);
-        return 1;
-    }
     while(true){
         res = hid_read(handle, data, sizeof(data));
 
         if (res == -1) {
             wprintf(L"HID init error: %ls\n", hid_error(NULL));
-            close(fd);
-            return 1; 
+            inputtino_joypad_ps5_destroy(vdualsense);
+            return 1;
         }
 
-        bool changed = false;
+        int buttons_pressed = 0x00000000;
         for (size_t i = 0; i < NUM_MAPPINGS; i++) {
             struct ButtonMapping mapping = buttons[i];
             int pressed = !!(data[mapping.payloadByte] & mapping.mask);
-            if (pressed != mapping.lastState) {
-                emit_event(fd, EV_KEY, mapping.code, pressed);
-                buttons[i].lastState = pressed;
-                changed = true;
+            if (pressed != 0) {
+                buttons_pressed |= mapping.code;
             }
+        }
+        inputtino_joypad_ps5_set_pressed_buttons(vdualsense, buttons_pressed);
 
-            if (changed)
-                emit_sync(fd);
-        } 
-
-        changed = false; 
-        for (size_t i = 0; i < NUM_DPAD; i++) {
-            struct DpadMapping mapping = dpad[i];
+        short triggers[] = {0, 0};
+        for (size_t i = 0; i < NUM_TRIGGERS; i++) {
+            struct DigitalTriggers mapping = dTriggers[i];
             int pressed = !!(data[mapping.payloadByte] & mapping.mask);
-            if(pressed != mapping.lastState) {
-                int hatx = 0;
-                int haty = 0;
-
-                dpad[i].lastState = pressed;        
-                
-                if (DPAD_LEFT == i || DPAD_RIGHT == i) {
-                    if (dpad[DPAD_LEFT].lastState)
-                        hatx = -1;
-                    else if (dpad[DPAD_RIGHT].lastState)
-                        hatx = 1;
-
-                    emit_event(fd, EV_ABS, ABS_HAT0X, hatx);
-                }
-
-                if (DPAD_UP == i || DPAD_DOWN == i) {
-                    if (dpad[DPAD_UP].lastState)
-                        haty = -1;
-                    else if (dpad[DPAD_DOWN].lastState)
-                        haty = 1;
-
-                    emit_event(fd, EV_ABS, ABS_HAT0Y, haty);
-                } 
-                changed = true;
+            if (pressed != 0) {
+                triggers[i] = 32767;
+            } else {
+                triggers[i] = 0;
             }
+        }
+        inputtino_joypad_ps5_set_triggers(vdualsense, triggers[0], triggers[1]);
 
-
-            if (changed)
-                emit_sync(fd);
+        for (size_t i = 0; i < NUM_PADDLES; i++) {
+            struct PaddleMapping mapping = paddles[i];
+            int pressed = !!(data[mapping.payloadByte] & mapping.mask);
+            if (pressed != 0) {
+                inputtino_joypad_ps5_place_finger(vdualsense, i, 480 + (i * 960), 540);
+            } else {
+                inputtino_joypad_ps5_release_finger(vdualsense, i);
+            }
         }
 
-        changed = false;
         for (size_t i = 0; i < NUM_STICKS; i++) {
             struct AnalogueStick map = sticks[i];
             uint8_t *stickData = data + map.payloadStart;
@@ -494,8 +504,8 @@ int handle_controller_inputs() {
             uint16_t yval = (stickData[1] >> 4) | (stickData[2] << 4);
             
             
-            int32_t xcal = xval;
-            int32_t ycal = yval;
+            int16_t xcal = xval;
+            int16_t ycal = yval;
             
             // apply calibration
             if (i == 0) {
@@ -504,35 +514,69 @@ int handle_controller_inputs() {
                 apply_stick_calibration(&xcal, &ycal, secondary_cal);
             }
 
-            if (xval != map.lastStateX) {
-                //int32_t x_scaled = (int32_t)(xval - 2048) * 32767 / 2047;
-                int32_t x_scaled = xcal;
-                emit_event(fd, EV_ABS, map.codeX, x_scaled);
-                sticks[i].lastStateX = xval;
-                changed = true;
-            }
-
-            if (yval != map.lastStateY) {
-                //int32_t y_scaled = (int32_t)(yval - 2048) * 32767 / 2047;
-                int32_t y_scaled = ycal;
-                y_scaled = -1 * y_scaled;
-                emit_event(fd, EV_ABS, map.codeY, y_scaled);
-                sticks[i].lastStateY = yval;
-                changed = true;
-            }
-
-            if (changed)
-                emit_sync(fd);
+            //int32_t x_scaled = (int32_t)(xval - 2048) * 32767 / 2047;
+            // int32_t x_scaled = xcal;
+            // int32_t y_scaled = ycal;
+            // y_scaled = -1 * y_scaled;
+            inputtino_joypad_ps5_set_stick(vdualsense, map.code, xcal, ycal);
         }
-        
-        changed = false;
+
+        float imuAxes[] = {0, 0, 0};
+        for (size_t i = 0; i < NUM_ACCEL_AXES; i++) {
+            struct Imu3Axis map = accelState[i];
+            uint8_t *imuData = data + map.payloadByte;
+            int16_t val = imuData[0] | (imuData[1] << 8);
+
+            // char axis;
+            // if (i == 0) {axis = 'x';}
+            // else if (i == 1) {axis = 'y';}
+            // else {axis = 'z';}
+
+            // Accel mode: +/- 8 g (i think)
+            // float scaled = val / 4096.f;
+
+            // printf("accel %c hex: 0x%hx\n", axis, val);
+            // printf("accel %c raw: %hi\n", axis, val);
+            // printf("accel %c scaled: %f\n", axis, scaled);
+
+            // 980.6f gets values to be the same
+            // float out = ((float)val / 980.6f) * 2;
+            float out = ((float)val * 2) / 1024;
+            imuAxes[i] = out;
+            // if (i == 2) {imuAxes[i] = 8192 / 980.6f;}
+        }
+        inputtino_joypad_ps5_set_motion(vdualsense, ACCELERATION, imuAxes[0], imuAxes[2], -imuAxes[1]);
+
+        // for (int i = 0; i < 3; i++) {imuAxes[i] = 0;}
+
+        for (size_t i = 0; i < NUM_GYRO_AXES; i++) {
+            struct Imu3Axis map = gyroState[i];
+            uint8_t *imuData = data + map.payloadByte;
+            int16_t val = imuData[0] | (imuData[1] << 8);
+
+            // char axis;
+            // if (i == 0) {axis = 'x';}
+            // else if (i == 1) {axis = 'y';}
+            // else {axis = 'z';}
+
+            // Gyro mode: +/- 2000 deg/s (I'm fairly certain)
+            // float scaled = val / 14.2842f;
+
+            // printf("gyro %c raw: %i\n", axis, val);
+            // printf("gyro %c scaled: %f\n", axis, scaled);
+
+            float out = (float)val / 1024;
+            imuAxes[i] = out;
+        }
+        inputtino_joypad_ps5_set_motion(vdualsense, GYROSCOPE, imuAxes[0], imuAxes[2], -imuAxes[1]);
+
         // For gamecube controller
         if (controllerType == SW2GCN_PID) {
             for (size_t i = 0; i < NUM_TRIGGERS; i++) {
-                struct AnalogueTriggers map = triggers[i];
+                struct AnalogueTriggers map = aTriggers[i];
                 unsigned char pressedAmount = data[map.payloadByte];
                 if (pressedAmount != map.lastState) {
-                    triggers[i].lastState = pressedAmount;
+                    aTriggers[i].lastState = pressedAmount;
                     
                     printf("%d\n", trigger_cal[0]);
                     printf("%d\n", trigger_cal[1]);
@@ -548,14 +592,11 @@ int handle_controller_inputs() {
                     //if (pressedAmount < TRIGGER_RANGE_MIN) clamped = TRIGGER_RANGE_MIN;
                     //if (pressedAmount > TRIGGER_RANGE_MAX) clamped = TRIGGER_RANGE_MAX;
                     //int mapped = (clamped - TRIGGER_RANGE_MIN) * 255 / (TRIGGER_RANGE_MAX - TRIGGER_RANGE_MIN);
-                    emit_event(fd, EV_ABS, map.code, cal);
-                    changed = true;
+                    // emit_event(fd, EV_ABS, map.code, cal);
                 }
-
-                if(changed)
-                    emit_sync(fd);
             }
         }
+        // usleep(1 * 1000);
     }
 
     return 0;

@@ -24,33 +24,49 @@
 #define NUM_PACKETS 1
 
 
-#define BUTTON_B 0x01
-#define BUTTON_A 0x02
-#define BUTTON_Y 0x04
-#define BUTTON_X 0x08
-#define BUTTON_R 0x10
-#define BUTTON_ZR 0x20
-#define BUTTON_PLUS 0x40
-#define BUTTON_STICK_R 0x80
+#define BUTTON_Y 0x01
+#define BUTTON_X 0x02
+#define BUTTON_B 0x04
+#define BUTTON_A 0x08
+// #define BUTTON_SR_RIGHT 0x10
+// #define BUTTON_SL_RIGHT 0x20
+#define BUTTON_R 0x40
+#define BUTTON_ZR 0x80
+#define BUTTON_MINUS 0x01
+#define BUTTON_PLUS 0x02
+#define BUTTON_STICK_R 0x04
+#define BUTTON_STICK_L 0x08
+#define BUTTON_HOME 0x10
+#define BUTTON_CAPTURE 0x20
+#define BUTTON_CHAT 0x40
+// #define BUTTON_EMPTY 0x80
 #define BUTTON_DPAD_DOWN 0x01
-#define BUTTON_DPAD_RIGHT 0x02
-#define BUTTON_DPAD_LEFT 0x04
-#define BUTTON_DPAD_UP 0x08
-#define BUTTON_L 0x10
-#define BUTTON_ZL 0x20
-#define BUTTON_MINUS 0x40
-#define BUTTON_STICK_L 0x80
-#define BUTTON_HOME 0x01
-#define BUTTON_CAPTURE 0x02
-#define BUTTON_GR 0x04
-#define BUTTON_GL 0x08
-#define BUTTON_CHAT 0x10
+#define BUTTON_DPAD_UP 0x02
+#define BUTTON_DPAD_RIGHT 0x04
+#define BUTTON_DPAD_LEFT 0x08
+// #define BUTTON_SR_LEFT 0x10
+// #define BUTTON_SL_LEFT 0x20
+#define BUTTON_L 0x40
+#define BUTTON_ZL 0x80
+#define BUTTON_GR 0x01
+#define BUTTON_GL 0x02
 
-#define LEFT_ANALOGUE_BYTE 13
-#define RIGHT_ANALOGUE_BYTE 14
+#define LEFT_ANALOGUE_BYTE 0x3D
+#define RIGHT_ANALOGUE_BYTE 0x3E
 
 #define TRIGGER_RANGE_MIN 36
 #define TRIGGER_RANGE_MAX 230
 
-#define LEFT_STICK_BYTE 6
-#define RIGHT_STICK_BYTE 9
+#define LEFT_STICK_BYTE 0xB
+#define RIGHT_STICK_BYTE 0xE
+
+#define IMU_TIMESTAMP_BYTE 0x2B
+#define IMU_TEMPERATURE_BYTE 0x2F
+
+#define ACCEL_X_BYTE 0x31
+#define ACCEL_Y_BYTE 0x33
+#define ACCEL_Z_BYTE 0x35
+
+#define GYRO_X_BYTE 0x37
+#define GYRO_Y_BYTE 0x39
+#define GYRO_Z_BYTE 0x3B

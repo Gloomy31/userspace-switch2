@@ -4,3 +4,6 @@
 [submodule "libs/libusb"]
 	path = libs/libusb
 	url = https://github.com/libusb/libusb-cmake
+[submodule "libs/inputtino"]
+	path = libs/inputtino
+	url = https://github.com/Gloomy31/inputtino.git

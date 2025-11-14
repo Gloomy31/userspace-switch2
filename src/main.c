@@ -70,8 +70,8 @@ struct ButtonMapping buttons[] = {
     {BUTTON_HOME, HOME, 6},
     {BUTTON_CAPTURE, TOUCHPAD_FLAG, 6},
     {BUTTON_CHAT, MISC_FLAG, 6},
-    // {BUTTON_GL, PADDLE1_FLAG, 8},
-    // {BUTTON_GR, PADDLE2_FLAG, 8},
+    {BUTTON_GL, PADDLE3_FLAG, 8},
+    {BUTTON_GR, PADDLE4_FLAG, 8},
     {BUTTON_DPAD_DOWN, DPAD_DOWN, 7},
     {BUTTON_DPAD_UP, DPAD_UP, 7},
     {BUTTON_DPAD_LEFT, DPAD_LEFT, 7},
@@ -88,15 +88,15 @@ struct DigitalTriggers dTriggers[] = {
     {BUTTON_ZR, 5}
 };
 
-struct PaddleMapping {
-    unsigned char mask;
-    int payloadByte;
-};
-
-struct PaddleMapping paddles[] = {
-    {BUTTON_GL, 8},
-    {BUTTON_GR, 8}
-};
+// struct PaddleMapping {
+//     unsigned char mask;
+//     int payloadByte;
+// };
+//
+// struct PaddleMapping paddles[] = {
+//     {BUTTON_GL, 8},
+//     {BUTTON_GR, 8}
+// };
 
 // struct DpadMapping {
 //     unsigned char mask;
@@ -449,7 +449,7 @@ int handle_controller_inputs() {
 
 
     InputtinoErrorHandler error_handler = {.eh = handle_error, .user_data = NULL};
-    InputtinoDeviceDefinition def = {.name = "Switch 2 Procon Virtual Controller", .vendor_id = 0x054c, .product_id = 0x0ce6, .version = 0x8111, "00:11:22:33:44:55", "00:11:22:33:44:55"};
+    InputtinoDeviceDefinition def = {.name = "Switch 2 Procon Virtual Controller", .vendor_id = 0x054c, .product_id = 0x0df2, .version = 0x8111, "00:11:22:33:44:55", "00:11:22:33:44:55"};
     // vid 0x054c for Sony
     // pid 0x0ce6 for ds
     // pid 0x0df2 for dsedge
@@ -486,15 +486,15 @@ int handle_controller_inputs() {
         }
         inputtino_joypad_ps5_set_triggers(vdualsense, triggers[0], triggers[1]);
 
-        for (size_t i = 0; i < NUM_PADDLES; i++) {
-            struct PaddleMapping mapping = paddles[i];
-            int pressed = !!(data[mapping.payloadByte] & mapping.mask);
-            if (pressed != 0) {
-                inputtino_joypad_ps5_place_finger(vdualsense, i, 480 + (i * 960), 540);
-            } else {
-                inputtino_joypad_ps5_release_finger(vdualsense, i);
-            }
-        }
+        // for (size_t i = 0; i < NUM_PADDLES; i++) {
+        //     struct PaddleMapping mapping = paddles[i];
+        //     int pressed = !!(data[mapping.payloadByte] & mapping.mask);
+        //     if (pressed != 0) {
+        //         inputtino_joypad_ps5_place_finger(vdualsense, i, 480 + (i * 960), 540);
+        //     } else {
+        //         inputtino_joypad_ps5_release_finger(vdualsense, i);
+        //     }
+        // }
 
         for (size_t i = 0; i < NUM_STICKS; i++) {
             struct AnalogueStick map = sticks[i];

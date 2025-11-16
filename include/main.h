@@ -2,11 +2,17 @@
 
 #include <libusb.h>
 
+#define PI 3.14159265359f
+
 #define NINTENDO_VENID 0x057E
 #define USBINT_NUM 1
 
 #define SW2PRO_PID 0x2069
 #define SW2GCN_PID 0x2073
+
+#define SONY_VENID 0x054C
+#define DS_PID 0x0CE6
+#define DSEDGE_PID 0x0DF2
 
 #define INPUT_ENDPOINT 0x02
 #define OUTPUT_ENDPOINT 0x82

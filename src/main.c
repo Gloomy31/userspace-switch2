@@ -3,9 +3,7 @@
 
 #include <fcntl.h>
 #include <libusb.h>
-#include <linux/input-event-codes.h>
 #include <linux/input.h>
-// #include <linux/uinput.h>
 #include <inputtino/input.h>
 
 #include <stddef.h>
@@ -449,10 +447,7 @@ int handle_controller_inputs() {
 
 
     InputtinoErrorHandler error_handler = {.eh = handle_error, .user_data = NULL};
-    InputtinoDeviceDefinition def = {.name = "Switch 2 Procon Virtual Controller", .vendor_id = 0x054c, .product_id = 0x0df2, .version = 0x8111, "00:11:22:33:44:55", "00:11:22:33:44:55"};
-    // vid 0x054c for Sony
-    // pid 0x0ce6 for ds
-    // pid 0x0df2 for dsedge
+    InputtinoDeviceDefinition def = {.name = "Wireless Controller", .vendor_id = SONY_VENID, .product_id = DSEDGE_PID, .version = 0x8111, "00:11:22:33:44:55", "00:11:22:33:44:55"};
     InputtinoPS5Joypad *vdualsense = inputtino_joypad_ps5_create(&def, &error_handler);
 
     while(true){
@@ -533,17 +528,13 @@ int handle_controller_inputs() {
             // else {axis = 'z';}
 
             // Accel mode: +/- 8 g (i think)
-            // float scaled = val / 4096.f;
+            float scaledGForce = (float)val / 4096.f;
 
-            // printf("accel %c hex: 0x%hx\n", axis, val);
             // printf("accel %c raw: %hi\n", axis, val);
-            // printf("accel %c scaled: %f\n", axis, scaled);
+            // printf("accel %c scaled: %f\n", axis, scaledGForce);
 
-            // 980.6f gets values to be the same
-            // float out = ((float)val / 980.6f) * 2;
-            float out = ((float)val * 2) / 1024;
+            float out = scaledGForce * 9.80665;
             imuAxes[i] = out;
-            // if (i == 2) {imuAxes[i] = 8192 / 980.6f;}
         }
         inputtino_joypad_ps5_set_motion(vdualsense, ACCELERATION, imuAxes[0], imuAxes[2], -imuAxes[1]);
 
@@ -560,12 +551,13 @@ int handle_controller_inputs() {
             // else {axis = 'z';}
 
             // Gyro mode: +/- 2000 deg/s (I'm fairly certain)
-            // float scaled = val / 14.2842f;
+            float scaledDegPerSec = val * (2000.0f / 32767.0f);
 
             // printf("gyro %c raw: %i\n", axis, val);
-            // printf("gyro %c scaled: %f\n", axis, scaled);
+            // printf("gyro %c scaled: %f\n", axis, scaledDegPerSec);
 
-            float out = (float)val / 1024;
+            // set_motion() takes rad/s for gyro
+            float out = ((float)scaledDegPerSec) * (PI / 180);
             imuAxes[i] = out;
         }
         inputtino_joypad_ps5_set_motion(vdualsense, GYROSCOPE, imuAxes[0], imuAxes[2], -imuAxes[1]);

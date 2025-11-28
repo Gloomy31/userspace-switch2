@@ -448,7 +448,8 @@ int handle_controller_inputs() {
 
     InputtinoErrorHandler error_handler = {.eh = handle_error, .user_data = NULL};
     InputtinoDeviceDefinition def = {.name = "Wireless Controller", .vendor_id = SONY_VENID, .product_id = DSEDGE_PID, .version = 0x8111, "00:11:22:33:44:55", "00:11:22:33:44:55"};
-    InputtinoPS5Joypad *vdualsense = inputtino_joypad_ps5_create(&def, &error_handler);
+    bool bluetooth = true;
+    InputtinoPS5Joypad *vdualsense = inputtino_joypad_ps5_create(&def, bluetooth, &error_handler);
 
     while(true){
         res = hid_read(handle, data, sizeof(data));

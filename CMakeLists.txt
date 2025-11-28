@@ -1,9 +1,9 @@
-include(FetchContent)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 cmake_minimum_required(VERSION 3.15)
 project(controllerdriver)
 
-set(CMAKE_C_FLAGS "-Wall -Wextra -O2")
+set(CMAKE_C_FLAGS "-Wall -Wextra -O2 -s")
+set(CMAKE_CXX_FLAGS "-Wall -Wextra -O2 -s")
 
 add_subdirectory(libs/hidapi)
 add_subdirectory(libs/libusb)
